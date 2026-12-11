@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JACARANDÁ-BREACH | Laboratorio Forense SQL · IES Jacarandá (Brenes)</title>
+  <!-- Fuentes de Google -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <!-- CSS propio -->
+  <link rel="stylesheet" href="style.css" />
+  <!-- Motor SQLite en el navegador -->
+  <script src="https://cloudflare.com"></script>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🌳</div>
+      <div>
+        <div class="brand-title-row">
+          <h1>JACARANDÁ-BREACH <span>| SQL Forensic Lab</span></h1>
+          <span class="badge-case">IES JACARANDÁ · BRENES</span>
+        </div>
+        <p class="brand-sub">1º CFGS Desarrollo de Aplicaciones Web (DAW) · Bases de Datos</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="progress-pill">
+        Misiones: <strong id="progress-text">0/6</strong>
+      </div>
+      <button class="btn btn-secondary" onclick="toggleCheatsheet()">📖 Chuleta SQL</button>
+      <button class="btn btn-danger" onclick="resetDatabase()">↻ Reiniciar BD</button>
+    </div>
+  </header>
+
+  <!-- CHULETA DESPLEGABLE -->
+  <section id="cheatsheet" class="cheatsheet hidden">
+    <div class="cheatsheet-grid">
+      <div class="cheat-card">
+        <h4 class="text-purple">1. CREATE &amp; CONSTRAINT</h4>
+        <code>CREATE TABLE tabla (id INT PRIMARY KEY, codigo TEXT UNIQUE NOT NULL);</code>
+      </div>
+      <div class="cheat-card">
+        <h4 class="text-blue">2. ALTER TABLE</h4>
+        <code>ALTER TABLE tabla ADD COLUMN campo INT;<br>ALTER TABLE tabla ADD COLUMN ip TEXT NOT NULL DEFAULT '0.0.0.0';</code>
+      </div>
+      <div class="cheat-card">
+        <h4 class="text-amber">3. INSERT / DELETE / DROP</h4>
+        <code>INSERT INTO tabla VALUES (1, 'dato');<br>DELETE FROM tabla WHERE id = 1;<br>DROP TABLE tabla;</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="dashboard">
+
+    <!-- COLUMNA IZQUIERDA: EXPEDIENTE DEL CENTRO Y MISIONES -->
+    <aside class="panel-left">
+      
+      <!-- Tarjeta del Instituto + Foto -->
+      <div class="card card-instituto">
+        <div class="instituto-banner">
+          <!-- Si subes una foto llamada 'instituto.jpg' a tu carpeta, saldrá aquí automáticamente -->
+          <img src="instituto.jpg" alt="IES Jacarandá de Brenes" onerror="this.style.display='none'; document.getElementById('banner-fallback').style.display='flex';" />
+          <div id="banner-fallback" class="banner-fallback">
+            <span class="tree-emoji">🌸🌳🌸</span>
+            <div>
+              <strong>I.E.S. JACARANDÁ · BRENES (SEVILLA)</strong>
+              <small>C/ Diamantino García, 40 · Servidor Aula TIC DAW</small>
+            </div>
+          </div>
+          <span class="tag-alert-overlay">🚨 ALERTA EN SERVIDOR SÉNECA-LOCAL</span>
+        </div>
+
+        <p class="story-text">
+          ¡Emergencia en el aula de informática del <strong>IES Jacarandá</strong>! Alguien ha saboteado la base de datos de prácticas de <strong>1º DAW</strong> antes de la entrega final. Borró la tabla de auditoría, eliminó columnas clave, metió registros falsos y plantó un virus. Completa las <strong>6 misiones SQL</strong> para salvar el servidor de Brenes.
+        </p>
+      </div>
+
+      <!-- Misión Activa -->
+      <div class="card card-mission">
+        <div>
+          <div class="card-header">
+            <span id="mission-badge" class="mission-tag">MISIÓN 1 • CREATE + CONSTRAINT</span>
+            <button class="btn btn-hint" onclick="showHint()">💡 Ver Pista</button>
+          </div>
+          <h2 id="mission-title" class="mission-title">Cargando motor SQL...</h2>
+          <p id="mission-desc" class="mission-desc">Iniciando entorno...</p>
+          
+          <div class="goal-box">
+            <p id="mission-goal">Objetivo: ...</p>
+          </div>
+
+          <div id="hint-box" class="hint-box hidden"></div>
+        </div>
+
+        <!-- Lista de progreso -->
+        <div class="mission-tracker">
+          <p class="tracker-label">REGISTRO DE OPERACIONES (BRENES-NODE):</p>
+          <div id="mission-list" class="mission-list"></div>
+        </div>
+      </div>
+
+      <!-- Botón Final -->
+      <button id="win-btn" class="btn-arrest locked" disabled onclick="triggerVictory()">
+        🔒 EMITIR PARTE DISCIPLINARIO (Bloqueado)
+      </button>
+
+    </aside>
+
+    <!-- COLUMNA DERECHA: ESQUEMA Y TERMINAL -->
+    <section class="panel-right">
+      
+      <!-- Esquema en Tiempo Real -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="section-title">
+            <span class="pulse-dot"></span> Esquema BD: <code>ies_jacaranda_db</code>
+          </h3>
+          <div class="legend">
+            <span class="pill-pk">PK = Primary Key</span>
+            <span class="pill-nn">NN = Not Null</span>
+          </div>
+        </div>
+
+        <div id="schema-container" class="schema-grid"></div>
+      </div>
+
+      <!-- Terminal SQL -->
+      <div class="card terminal-card">
+        <div class="terminal-bar">
+          <div class="dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+            <span class="terminal-filename">aula_daw_brenes.sql</span>
+          </div>
+          <span class="shortcut-hint">Atajo: Ctrl + Enter</span>
+        </div>
+
+        <textarea id="sql-input" rows="4" placeholder="Escribe tu sentencia SQL aquí (CREATE, ALTER, INSERT, DELETE, DROP, SELECT)..."></textarea>
+
+        <div class="terminal-controls">
+          <div class="btn-group">
+            <button class="btn btn-run" onclick="runUserSQL()">▶ Ejecutar SQL</button>
+            <button class="btn btn-secondary" onclick="clearInput()">Limpiar</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-inspect" onclick="inspectTable('alumnos_daw')">Ver Alumnos DAW</button>
+            <button class="btn btn-inspect" onclick="inspectTable('accesos_aula')">Ver Accesos Aula</button>
+          </div>
+        </div>
+
+        <!-- Consola -->
+        <div class="console-box">
+          <div class="console-label">CONSOLA DE SALIDA (MYSQL / SQLITE ENGINE):</div>
+          <pre id="console-output">Inicializando servidor del IES Jacarandá...</pre>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- FOOTER DEL CENTRO -->
+  <footer class="footer-bar">
+    <span>Proyecto Bases de Datos · 1º CFGS DAW</span>
+    <span>🌸 I.E.S. Jacarandá — Brenes (Sevilla) 🌸</span>
+  </footer>
+
+  <!-- MODAL DE VICTORIA -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="trophy">🏆🌸</div>
+      <h2>¡SERVIDOR RESTAURADO!</h2>
+      <p>
+        ¡Enhorabuena! Has salvado la base de datos del <strong>IES Jacarandá de Brenes</strong> aplicando <code>CREATE</code>, <code>ALTER</code>, <code>CONSTRAINT</code>, <code>INSERT</code>, <code>DELETE</code> y <code>DROP</code>. El saboteador del Aula TIC (<strong>ID 2</strong>) ha sido pillado.
+      </p>
+      <button class="btn btn-run w-full" onclick="closeVictory()">Seguir explorando la BD</button>
+    </div>
+  </div>
+
+  <!-- JS propio -->
+  <script src="app.js"></script>
+</body>
+</html>
